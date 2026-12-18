@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#7EA892" />
+  <title>Orna — Uni Student Budget &amp; Savings</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-canvas">
+    <!-- Mobile Header (hidden on wide desktop where top-right pill sits cleanly in rail) -->
+    <header class="mobile-header">
+      <div class="brand-chip" aria-label="Orna">
+        <span class="brand-flower" aria-hidden="true">✿</span>
+        <span class="brand-name">orna</span>
+      </div>
+      <button type="button" class="cash-pill cash-pill--mobile" id="mobileCashPill" title="Tap to toggle Safe-to-Spend / Balance">
+        <span class="cash-pill__icon" aria-hidden="true">
+          <svg viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="4" width="52" height="28" rx="3" transform="rotate(8 32 18)" fill="#4D8A54" stroke="#36663C" stroke-width="2"/>
+            <rect x="4" y="8" width="52" height="28" rx="3" transform="rotate(10 30 22)" fill="#63A869" stroke="#3A6E40" stroke-width="2"/>
+            <path d="M12 13 L18 14 M11 13 L10 19 M49 20 L43 19 M49 20 L48 26 M9 28 L15 29 M9 28 L10 22 M46 35 L40 34 M46 35 L47 29" stroke="#2D5732" stroke-width="2" stroke-linecap="round"/>
+            <text x="29" y="29" text-anchor="middle" transform="rotate(10 29 24)" fill="#264C2B" font-family="Nunito, sans-serif" font-weight="800" font-size="18">$</text>
+          </svg>
+        </span>
+        <span class="cash-pill__body">
+          <span class="cash-pill__fill" id="mobileCashFill"></span>
+          <span class="cash-pill__text">
+            <strong id="mobileCashValue">$0.00</strong>
+            <small id="mobileCashLabel">safe left</small>
+          </span>
+        </span>
+      </button>
+    </header>
+
+    <div class="app-layout">
+      <!-- Signature Organic Sage Frame matching user mockups -->
+      <main class="main-stage" aria-live="polite">
+        <div class="sage-frame">
+          <!-- Subtle organic SVG outer shape behind the frame -->
+          <div class="inner-card" id="mainCard">
+            <div class="card-header">
+              <div class="card-header__meta">
+                <span class="cycle-pill" id="cycleBadge">This Week</span>
+                <button type="button" class="icon-btn" id="openSettingsBtn" title="Budget settings &amp; setup" aria-label="Budget settings">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>
+                  </svg>
+                </button>
+              </div>
+              <h1 class="sketch-heading" id="viewHeading" data-text="Expenses">Expenses</h1>
+              <p class="card-subtitle" id="viewSubtitle">Tap a quick chip or log a purchase in 3 seconds</p>
+            </div>
+
+            <!-- Dynamic View Content -->
+            <div class="card-body" id="viewContainer"></div>
+          </div>
+
+          <!-- Bottom-left signature 6-petal green flower overlapping sage frame -->
+          <svg class="corner-flower corner-flower--left" id="leftFlower" viewBox="0 0 160 160" aria-hidden="true">
+            <g transform="translate(80 80)">
+              <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869"/>
+              <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(60)"/>
+              <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(120)"/>
+              <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(180)"/>
+              <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(240)"/>
+              <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(300)"/>
+              <circle cx="0" cy="0" r="15" fill="#7EA892"/>
+            </g>
+          </svg>
+        </div>
+      </main>
+
+      <!-- Right Sidebar Rail (Matches the open pastel right side of the mockups) -->
+      <aside class="side-rail">
+        <!-- Top-right Cash Pill matching mockup -->
+        <button type="button" class="cash-pill cash-pill--desktop" id="desktopCashPill" title="Click to toggle Safe-to-Spend vs Total Balance">
+          <span class="cash-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="4" width="52" height="28" rx="3" transform="rotate(8 32 18)" fill="#4D8A54" stroke="#36663C" stroke-width="2"/>
+              <rect x="4" y="8" width="52" height="28" rx="3" transform="rotate(10 30 22)" fill="#63A869" stroke="#3A6E40" stroke-width="2"/>
+              <path d="M12 13 L18 14 M11 13 L10 19 M49 20 L43 19 M49 20 L48 26 M9 28 L15 29 M9 28 L10 22 M46 35 L40 34 M46 35 L47 29" stroke="#2D5732" stroke-width="2" stroke-linecap="round"/>
+              <text x="29" y="29" text-anchor="middle" transform="rotate(10 29 24)" fill="#264C2B" font-family="Nunito, sans-serif" font-weight="800" font-size="18">$</text>
+            </svg>
+          </span>
+          <span class="cash-pill__body">
+            <span class="cash-pill__fill" id="desktopCashFill"></span>
+            <span class="cash-pill__text">
+              <strong id="desktopCashValue">$0.00</strong>
+              <small id="desktopCashLabel">safe to spend</small>
+            </span>
+          </span>
+        </button>
+
+        <!-- Navigation -->
+        <nav class="rail-nav" aria-label="Primary navigation">
+          <button type="button" class="nav-pill is-active" data-view="expenses">
+            <span class="nav-pill__emoji" aria-hidden="true">🧾</span>
+            <span class="nav-pill__label">Expenses</span>
+          </button>
+          <button type="button" class="nav-pill" data-view="income">
+            <span class="nav-pill__emoji" aria-hidden="true">💵</span>
+            <span class="nav-pill__label">Income</span>
+          </button>
+          <button type="button" class="nav-pill" data-view="chunks">
+            <span class="nav-pill__emoji" aria-hidden="true">🫧</span>
+            <span class="nav-pill__label">Little Chunks</span>
+            <span class="nav-pill__badge" id="navChunksBadge">0</span>
+          </button>
+          <button type="button" class="nav-pill" data-view="garden">
+            <span class="nav-pill__emoji" aria-hidden="true">🌼</span>
+            <span class="nav-pill__label">Orna Garden</span>
+            <span class="nav-pill__badge nav-pill__badge--bloom" id="navBloomsBadge">0</span>
+          </button>
+        </nav>
+
+        <!-- Primary Quick Actions -->
+        <div class="rail-actions">
+          <button type="button" class="action-btn action-btn--resist" id="quickResistBtn">
+            <span>🌸 I Resisted!</span>
+            <small>Skip an impulse buy &amp; bank it</small>
+          </button>
+        </div>
+
+        <!-- Always-visible Little Chunks Accumulation Widget -->
+        <section class="rail-widget" aria-label="Little Chunks Radar Summary">
+          <div class="rail-widget__top">
+            <span class="rail-widget__title">Little Chunks Meter</span>
+            <span class="rail-widget__tag" id="railChunkRule">&lt;$20 buys</span>
+          </div>
+          <div class="rail-widget__amount" id="railChunkTotal">$0.00</div>
+          <div class="rail-widget__sub" id="railChunkMeta">0 small spends this week</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="railChunkBar" style="width: 0%"></div>
+          </div>
+          <div class="rail-widget__footer">
+            <span id="railChunkCapLabel">Cap: $60</span>
+            <span id="railWorkHours">0.0 hrs work</span>
+          </div>
+        </section>
+
+        <!-- Mini Goal Snapshot -->
+        <section class="rail-widget rail-widget--goal" aria-label="Top Savings Goal">
+          <div class="rail-widget__top">
+            <span class="rail-widget__title" id="railGoalName">Savings Goal</span>
+            <span class="rail-widget__tag rail-widget__tag--green" id="railGoalPct">0%</span>
+          </div>
+          <div class="progress-track progress-track--sage">
+            <div class="progress-fill progress-fill--sage" id="railGoalBar" style="width: 0%"></div>
+          </div>
+          <div class="rail-widget__footer">
+            <span id="railGoalProgress">$0 / $0</span>
+            <span id="railStreak">0 blooms</span>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Bottom-right signature peeking 6-petal flower with pastel hollow center -->
+    <svg class="corner-flower corner-flower--right" id="rightFlower" viewBox="0 0 160 160" aria-hidden="true">
+      <g transform="translate(80 80)">
+        <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869"/>
+        <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(60)"/>
+        <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(120)"/>
+        <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(180)"/>
+        <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(240)"/>
+        <ellipse cx="0" cy="-42" rx="18" ry="30" fill="#63A869" transform="rotate(300)"/>
+        <circle cx="0" cy="0" r="15" fill="#F8D4FF"/>
+      </g>
+    </svg>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button type="button" class="mobile-nav__btn is-active" data-view="expenses">
+        <span aria-hidden="true">🧾</span>
+        <span>Expenses</span>
+      </button>
+      <button type="button" class="mobile-nav__btn" data-view="income">
+        <span aria-hidden="true">💵</span>
+        <span>Income</span>
+      </button>
+      <button type="button" class="mobile-nav__btn mobile-nav__btn--resist" id="mobileResistBtn">
+        <span aria-hidden="true">🌸</span>
+        <span>Resisted</span>
+      </button>
+      <button type="button" class="mobile-nav__btn" data-view="chunks">
+        <span aria-hidden="true">🫧</span>
+        <span>Chunks</span>
+      </button>
+      <button type="button" class="mobile-nav__btn" data-view="garden">
+        <span aria-hidden="true">🌼</span>
+        <span>Garden</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Modal</h2>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Bloom Confetti Layer -->
+  <div class="bloom-burst-layer" id="bloomBurstLayer" aria-hidden="true"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

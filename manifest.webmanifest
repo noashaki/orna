@@ -1,0 +1,17 @@
+{
+  "name": "Orna — Uni Student Budget & Savings",
+  "short_name": "Orna",
+  "description": "Track little chunk purchases, see how they add up, and grow your savings garden.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F8D4FF",
+  "theme_color": "#7EA892",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
