@@ -14,29 +14,12 @@
     { id: 'other', name: 'Other', icon: '✨' }
   ];
 
-  const EXPENSE_PRESETS = [
-    { title: 'Iced Coffee', amount: 5.5, category: 'coffee', icon: '☕' },
-    { title: 'Bubble Tea', amount: 8.0, category: 'treats', icon: '🧋' },
-    { title: 'Opal / Myki Tap', amount: 4.5, category: 'transport', icon: '🚌' },
-    { title: 'Campus Lunch', amount: 14.0, category: 'campus_food', icon: '🥪' },
-    { title: 'Woolies / Coles Snack', amount: 8.5, category: 'groceries', icon: '🛒' },
-    { title: 'Rideshare / Uber', amount: 16.0, category: 'transport', icon: '🚕' }
-  ];
-
   const INCOME_SOURCES = [
     { id: 'casual', name: 'Casual Shift', icon: '💼' },
     { id: 'centrelink', name: 'Centrelink', icon: '🏛️' },
     { id: 'family', name: 'Family Support', icon: '💛' },
     { id: 'scholarship', name: 'Scholarship', icon: '🎓' },
     { id: 'side', name: 'Side Hustle', icon: '🛍️' }
-  ];
-
-  const RESIST_PRESETS = [
-    { title: 'Skipped campus coffee', amount: 5.5, icon: '☕' },
-    { title: 'Skipped bubble tea', amount: 8.0, icon: '🧋' },
-    { title: 'Packed lunch from home', amount: 14.0, icon: '🥪' },
-    { title: 'Walked / bus instead of Uber', amount: 16.0, icon: '🚶' },
-    { title: 'Skipped late-night snack run', amount: 9.5, icon: '🍫' }
   ];
 
   const FLOWER_TYPES = ['daisy', 'cosmos', 'tulip', 'buttercup', 'clover'];
@@ -196,6 +179,18 @@
   let expenseSearch = '';
   let incomeTab = 'income'; // 'income' | 'bills'
   let selectedBloomId = null;
+  let editingExpenseId = null;
+  let editingIncomeId = null;
+  let editingBillId = null;
+
+  function updateIsoDateKeepingTime(origIso, dateStr) {
+    if (!dateStr) return origIso;
+    const parts = dateStr.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return origIso;
+    const prev = new Date(origIso);
+    const next = new Date(parts[0], parts[1] - 1, parts[2], prev.getHours(), prev.getMinutes(), prev.getSeconds());
+    return next.toISOString();
+  }
 
   function saveState() {
     try {
@@ -523,7 +518,7 @@
   // =========================================================
   function renderExpensesView(m) {
     viewHeading.textContent = 'Expenses';
-    viewSubtitle.textContent = 'Log little purchases in 3 seconds so nothing sneaks up on you';
+    viewSubtitle.textContent = 'Log your purchases and click any item to edit it anytime';
 
     let html = '';
 
@@ -567,27 +562,6 @@
         </div>
       `;
     }
-
-    // 3-Second Quick-Tap Aussie Uni Chips
-    html += `
-      <div>
-        <div class="section-label">
-          <span>⚡ 1-Tap Aussie Uni Quick Spends</span>
-          <span>Tap to log instantly</span>
-        </div>
-        <div class="quick-chips">
-          ${EXPENSE_PRESETS.map(
-            (p, idx) => `
-            <button type="button" class="quick-chip" data-preset-expense="${idx}">
-              <span>${p.icon}</span>
-              <span>${escapeHtml(p.title)}</span>
-              <span class="quick-chip__price">$${p.amount.toFixed(2)}</span>
-            </button>
-          `
-          ).join('')}
-        </div>
-      </div>
-    `;
 
     // Custom Fast Entry Form
     html += `
@@ -637,7 +611,7 @@
         <div class="empty-state">
           <div class="empty-state__emoji">🌼</div>
           <strong>No expenses here yet!</strong>
-          <p>Tap a quick chip above to log a spend — or celebrate a No-Spend Day in your Orna Garden.</p>
+          <p>Add a purchase above — or celebrate a No-Spend Day in your Orna Garden.</p>
         </div>
       `;
     } else {
@@ -659,8 +633,34 @@
                 .map((e) => {
                   const cat = getCategory(e.category);
                   const isChunk = Number(e.amount) <= m.threshold;
+                  if (editingExpenseId === e.id) {
+                    return `
+                      <form class="tx-edit-card" id="editExpenseForm" data-editing-id="${e.id}">
+                        <div class="tx-edit-grid">
+                          <div class="input-wrap">
+                            <span class="input-prefix">$</span>
+                            <input type="number" step="0.01" min="0.01" required class="field field--money" id="editExpAmount" value="${Number(e.amount).toFixed(2)}" aria-label="Edit amount" />
+                          </div>
+                          <input type="text" maxlength="60" required class="field" id="editExpTitle" value="${escapeHtml(e.title)}" aria-label="Edit description" />
+                          <select class="field" id="editExpCategory" aria-label="Edit category">
+                            ${CATEGORIES.map(
+                              (c) => `<option value="${c.id}" ${c.id === e.category ? 'selected' : ''}>${c.icon} ${escapeHtml(c.name)}</option>`
+                            ).join('')}
+                          </select>
+                          <input type="date" required class="field" id="editExpDate" value="${getDayKey(e.date)}" aria-label="Edit date" />
+                        </div>
+                        <div class="tx-edit-actions">
+                          <span class="tx-edit-hint">Press Enter to save · Esc to cancel</span>
+                          <div class="tx-edit-btns">
+                            <button type="button" class="btn btn--ghost btn--sm" id="cancelEditExpBtn">Cancel</button>
+                            <button type="submit" class="btn btn--primary btn--sm">✓ Save Changes</button>
+                          </div>
+                        </div>
+                      </form>
+                    `;
+                  }
                   return `
-                    <div class="tx-item">
+                    <div class="tx-item tx-item--editable" data-row-edit-expense="${e.id}" title="Click to edit purchase">
                       <div class="tx-item__icon">${cat.icon}</div>
                       <div class="tx-item__main">
                         <div class="tx-item__title-row">
@@ -671,6 +671,7 @@
                       </div>
                       <div class="tx-item__right">
                         <span class="tx-item__amount">-${formatAUD(e.amount)}</span>
+                        <button type="button" class="tx-edit" data-edit-expense="${e.id}" title="Edit purchase" aria-label="Edit ${escapeHtml(e.title)}">✎</button>
                         <button type="button" class="tx-del" data-del-expense="${e.id}" title="Delete expense" aria-label="Delete ${escapeHtml(e.title)}">✕</button>
                       </div>
                     </div>
@@ -690,6 +691,7 @@
     document.getElementById('bannerSetupBtn')?.addEventListener('click', openSettingsModal);
     document.getElementById('bannerFreshBtn')?.addEventListener('click', () => {
       state = buildFreshState();
+      editingExpenseId = null;
       saveState();
       render();
       showToast('Started fresh! Add your income and start tracking.');
@@ -701,16 +703,9 @@
     });
 
     viewContainer.querySelector('[data-jump="chunks"]')?.addEventListener('click', () => {
+      editingExpenseId = null;
       activeView = 'chunks';
       render();
-    });
-
-    viewContainer.querySelectorAll('[data-preset-expense]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const preset = EXPENSE_PRESETS[Number(btn.dataset.presetExpense)];
-        if (!preset) return;
-        addExpense({ title: preset.title, amount: preset.amount, category: preset.category });
-      });
     });
 
     document.getElementById('addExpenseForm')?.addEventListener('submit', (ev) => {
@@ -725,6 +720,7 @@
     viewContainer.querySelectorAll('[data-exp-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         expenseFilter = btn.dataset.expFilter;
+        editingExpenseId = null;
         render();
       });
     });
@@ -740,12 +736,61 @@
       }
     });
 
+    // Click row or pencil icon to edit purchase inline
+    viewContainer.querySelectorAll('[data-row-edit-expense]').forEach((row) => {
+      row.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-del-expense]')) return;
+        editingExpenseId = row.dataset.rowEditExpense;
+        render();
+        const formEl = document.getElementById('editExpenseForm');
+        formEl?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        const amtInput = document.getElementById('editExpAmount');
+        if (amtInput) {
+          amtInput.focus();
+          amtInput.select();
+        }
+      });
+    });
+
+    document.getElementById('cancelEditExpBtn')?.addEventListener('click', () => {
+      editingExpenseId = null;
+      render();
+    });
+
+    document.getElementById('editExpenseForm')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const id = ev.currentTarget.dataset.editingId;
+      const item = state.expenses.find((x) => x.id === id);
+      if (!item) return;
+      const amount = parseFloat(document.getElementById('editExpAmount').value);
+      const title = document.getElementById('editExpTitle').value.trim();
+      const category = document.getElementById('editExpCategory').value;
+      const dateStr = document.getElementById('editExpDate').value;
+      if (!amount || amount <= 0 || !title) return;
+      const previous = { ...item };
+      item.amount = Math.round(amount * 100) / 100;
+      item.title = title;
+      item.category = category;
+      item.date = updateIsoDateKeepingTime(item.date, dateStr);
+      editingExpenseId = null;
+      saveState();
+      render();
+      pulseCashPills();
+      showToast(`Updated ${item.title} (${formatAUD(item.amount)})`, () => {
+        Object.assign(item, previous);
+        saveState();
+        render();
+      });
+    });
+
     viewContainer.querySelectorAll('[data-del-expense]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
         const id = btn.dataset.delExpense;
         const idx = state.expenses.findIndex((x) => x.id === id);
         if (idx === -1) return;
         const [removed] = state.expenses.splice(idx, 1);
+        if (editingExpenseId === id) editingExpenseId = null;
         saveState();
         render();
         showToast(`Removed ${removed.title}`, () => {
@@ -815,19 +860,6 @@
 
     if (incomeTab === 'income') {
       html += `
-        <div>
-          <div class="section-label">
-            <span>💼 Quick Aussie Uni Income</span>
-            <span>Pre-fill or add custom</span>
-          </div>
-          <div class="quick-chips">
-            <button type="button" class="quick-chip" data-inc-preset="Casual Shift|180|casual">💼 Casual Shift ($180)</button>
-            <button type="button" class="quick-chip" data-inc-preset="Sunday Penalty Shift|280|casual">☀️ Sunday Shift ($280)</button>
-            <button type="button" class="quick-chip" data-inc-preset="Youth Allowance|165|centrelink">🏛️ Youth Allowance ($165)</button>
-            <button type="button" class="quick-chip" data-inc-preset="Depop / Marketplace Sale|45|side">🛍️ Side Hustle ($45)</button>
-          </div>
-        </div>
-
         <form class="entry-form entry-form--income" id="addIncomeForm">
           <div class="input-wrap">
             <span class="input-prefix">$</span>
@@ -854,8 +886,35 @@
         html += `<div class="tx-list">`;
         sortedInc.forEach((inc) => {
           const src = getIncomeSource(inc.source);
+          if (editingIncomeId === inc.id) {
+            html += `
+              <form class="tx-edit-card" id="editIncomeForm" data-editing-id="${inc.id}">
+                <div class="tx-edit-grid">
+                  <div class="input-wrap">
+                    <span class="input-prefix">$</span>
+                    <input type="number" step="0.01" min="0.01" required class="field field--money" id="editIncAmount" value="${Number(inc.amount).toFixed(2)}" aria-label="Edit income amount" />
+                  </div>
+                  <input type="text" maxlength="60" required class="field" id="editIncTitle" value="${escapeHtml(inc.title)}" aria-label="Edit income description" />
+                  <select class="field" id="editIncSource" aria-label="Edit income source">
+                    ${INCOME_SOURCES.map(
+                      (s) => `<option value="${s.id}" ${s.id === inc.source ? 'selected' : ''}>${s.icon} ${escapeHtml(s.name)}</option>`
+                    ).join('')}
+                  </select>
+                  <input type="date" required class="field" id="editIncDate" value="${getDayKey(inc.date)}" aria-label="Edit income date" />
+                </div>
+                <div class="tx-edit-actions">
+                  <span class="tx-edit-hint">Press Enter to save · Esc to cancel</span>
+                  <div class="tx-edit-btns">
+                    <button type="button" class="btn btn--ghost btn--sm" id="cancelEditIncBtn">Cancel</button>
+                    <button type="submit" class="btn btn--green btn--sm">✓ Save Changes</button>
+                  </div>
+                </div>
+              </form>
+            `;
+            return;
+          }
           html += `
-            <div class="tx-item">
+            <div class="tx-item tx-item--editable" data-row-edit-income="${inc.id}" title="Click to edit income">
               <div class="tx-item__icon tx-item__icon--income">${src.icon}</div>
               <div class="tx-item__main">
                 <div class="tx-item__title">${escapeHtml(inc.title)}</div>
@@ -863,6 +922,7 @@
               </div>
               <div class="tx-item__right">
                 <span class="tx-item__amount tx-item__amount--positive">+${formatAUD(inc.amount)}</span>
+                <button type="button" class="tx-edit" data-edit-income="${inc.id}" title="Edit income" aria-label="Edit ${escapeHtml(inc.title)}">✎</button>
                 <button type="button" class="tx-del" data-del-income="${inc.id}" aria-label="Delete income">✕</button>
               </div>
             </div>
@@ -872,6 +932,14 @@
       }
     } else {
       // Fixed Essentials Tab
+      const billIcons = [
+        ['🏠', 'Rent'],
+        ['🚆', 'Transport Pass'],
+        ['📱', 'Phone / Internet'],
+        ['🎵', 'Subscriptions'],
+        ['🏋️', 'Gym / Health'],
+        ['⚡', 'Utilities']
+      ];
       html += `
         <form class="entry-form" id="addBillForm">
           <div class="input-wrap">
@@ -880,12 +948,7 @@
           </div>
           <input type="text" maxlength="60" required placeholder="e.g. Weekly Rent, Phone, Gym" class="field" id="billTitle" aria-label="Bill name" />
           <select class="field" id="billIcon" aria-label="Bill icon">
-            <option value="🏠">🏠 Rent</option>
-            <option value="🚆">🚆 Transport Pass</option>
-            <option value="📱">📱 Phone / Internet</option>
-            <option value="🎵">🎵 Subscriptions</option>
-            <option value="🏋️">🏋️ Gym / Health</option>
-            <option value="⚡">⚡ Utilities</option>
+            ${billIcons.map(([ic, lbl]) => `<option value="${ic}">${ic} ${lbl}</option>`).join('')}
           </select>
           <button type="submit" class="btn btn--primary">+ Add Bill</button>
         </form>
@@ -902,8 +965,34 @@
       } else {
         html += `<div class="tx-list">`;
         state.fixedBills.forEach((b) => {
+          if (editingBillId === b.id) {
+            html += `
+              <form class="tx-edit-card" id="editBillForm" data-editing-id="${b.id}">
+                <div class="tx-edit-grid tx-edit-grid--simple">
+                  <div class="input-wrap">
+                    <span class="input-prefix">$</span>
+                    <input type="number" step="0.01" min="0.01" required class="field field--money" id="editBillAmount" value="${Number(b.amount).toFixed(2)}" aria-label="Edit bill amount" />
+                  </div>
+                  <input type="text" maxlength="60" required class="field" id="editBillTitle" value="${escapeHtml(b.title)}" aria-label="Edit bill name" />
+                  <select class="field" id="editBillIcon" aria-label="Edit bill icon">
+                    ${billIcons
+                      .map(([ic, lbl]) => `<option value="${ic}" ${ic === (b.icon || '🏠') ? 'selected' : ''}>${ic} ${lbl}</option>`)
+                      .join('')}
+                  </select>
+                </div>
+                <div class="tx-edit-actions">
+                  <span class="tx-edit-hint">Press Enter to save · Esc to cancel</span>
+                  <div class="tx-edit-btns">
+                    <button type="button" class="btn btn--ghost btn--sm" id="cancelEditBillBtn">Cancel</button>
+                    <button type="submit" class="btn btn--primary btn--sm">✓ Save Changes</button>
+                  </div>
+                </div>
+              </form>
+            `;
+            return;
+          }
           html += `
-            <div class="tx-item">
+            <div class="tx-item tx-item--editable" data-row-edit-bill="${b.id}" title="Click to edit fixed bill">
               <div class="tx-item__icon">${b.icon || '🏠'}</div>
               <div class="tx-item__main">
                 <div class="tx-item__title-row">
@@ -914,6 +1003,7 @@
               </div>
               <div class="tx-item__right">
                 <span class="tx-item__amount">${formatAUD(b.amount)}</span>
+                <button type="button" class="tx-edit" data-edit-bill="${b.id}" title="Edit bill" aria-label="Edit ${escapeHtml(b.title)}">✎</button>
                 <button type="button" class="tx-del" data-del-bill="${b.id}" aria-label="Delete bill">✕</button>
               </div>
             </div>
@@ -929,24 +1019,9 @@
     viewContainer.querySelectorAll('[data-income-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         incomeTab = btn.dataset.incomeTab;
+        editingIncomeId = null;
+        editingBillId = null;
         render();
-      });
-    });
-
-    viewContainer.querySelectorAll('[data-inc-preset]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const [title, amountStr, source] = btn.dataset.incPreset.split('|');
-        state.incomes.unshift({
-          id: uid(),
-          title,
-          amount: parseFloat(amountStr),
-          source,
-          date: new Date().toISOString()
-        });
-        saveState();
-        render();
-        pulseCashPills();
-        showToast(`Added +${formatAUD(amountStr)} (${title})`);
       });
     });
 
@@ -969,6 +1044,47 @@
       showToast(`Income added: +${formatAUD(amount)}`);
     });
 
+    viewContainer.querySelectorAll('[data-row-edit-income]').forEach((row) => {
+      row.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-del-income]')) return;
+        editingIncomeId = row.dataset.rowEditIncome;
+        render();
+        const formEl = document.getElementById('editIncomeForm');
+        formEl?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        const amtInput = document.getElementById('editIncAmount');
+        if (amtInput) {
+          amtInput.focus();
+          amtInput.select();
+        }
+      });
+    });
+
+    document.getElementById('cancelEditIncBtn')?.addEventListener('click', () => {
+      editingIncomeId = null;
+      render();
+    });
+
+    document.getElementById('editIncomeForm')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const id = ev.currentTarget.dataset.editingId;
+      const item = state.incomes.find((x) => x.id === id);
+      if (!item) return;
+      const amount = parseFloat(document.getElementById('editIncAmount').value);
+      const title = document.getElementById('editIncTitle').value.trim();
+      const source = document.getElementById('editIncSource').value;
+      const dateStr = document.getElementById('editIncDate').value;
+      if (!amount || amount <= 0 || !title) return;
+      item.amount = Math.round(amount * 100) / 100;
+      item.title = title;
+      item.source = source;
+      item.date = updateIsoDateKeepingTime(item.date, dateStr);
+      editingIncomeId = null;
+      saveState();
+      render();
+      pulseCashPills();
+      showToast(`Updated ${item.title} (+${formatAUD(item.amount)})`);
+    });
+
     document.getElementById('addBillForm')?.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const amount = parseFloat(document.getElementById('billAmount').value);
@@ -982,8 +1098,49 @@
       showToast(`Protected fixed bill: ${title} (${formatAUD(amount)})`);
     });
 
+    viewContainer.querySelectorAll('[data-row-edit-bill]').forEach((row) => {
+      row.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-del-bill]')) return;
+        editingBillId = row.dataset.rowEditBill;
+        render();
+        const formEl = document.getElementById('editBillForm');
+        formEl?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        const amtInput = document.getElementById('editBillAmount');
+        if (amtInput) {
+          amtInput.focus();
+          amtInput.select();
+        }
+      });
+    });
+
+    document.getElementById('cancelEditBillBtn')?.addEventListener('click', () => {
+      editingBillId = null;
+      render();
+    });
+
+    document.getElementById('editBillForm')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const id = ev.currentTarget.dataset.editingId;
+      const bill = state.fixedBills.find((x) => x.id === id);
+      if (!bill) return;
+      const amount = parseFloat(document.getElementById('editBillAmount').value);
+      const title = document.getElementById('editBillTitle').value.trim();
+      const icon = document.getElementById('editBillIcon').value;
+      if (!amount || amount <= 0 || !title) return;
+      bill.amount = Math.round(amount * 100) / 100;
+      bill.title = title;
+      bill.icon = icon;
+      editingBillId = null;
+      saveState();
+      render();
+      pulseCashPills();
+      showToast(`Updated ${bill.title} (${formatAUD(bill.amount)})`);
+    });
+
     viewContainer.querySelectorAll('[data-del-income]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (editingIncomeId === btn.dataset.delIncome) editingIncomeId = null;
         state.incomes = state.incomes.filter((x) => x.id !== btn.dataset.delIncome);
         saveState();
         render();
@@ -992,7 +1149,9 @@
     });
 
     viewContainer.querySelectorAll('[data-del-bill]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (editingBillId === btn.dataset.delBill) editingBillId = null;
         state.fixedBills = state.fixedBills.filter((x) => x.id !== btn.dataset.delBill);
         saveState();
         render();
@@ -1168,21 +1327,20 @@
 
       <div>
         <div class="section-label">
-          <span>🌸 I Resisted! — Quick Skip &amp; Bank It</span>
-          <span>Tap what you skipped to bloom a flower</span>
+          <span>🌸 I Resisted! — Bank What You Skipped</span>
+          <span>Log an impulse buy you said no to</span>
         </div>
-        <div class="quick-chips">
-          ${RESIST_PRESETS.map(
-            (p, idx) => `
-            <button type="button" class="quick-chip quick-chip--pink" data-resist-preset="${idx}">
-              <span>${p.icon}</span>
-              <span>${escapeHtml(p.title)}</span>
-              <span class="quick-chip__price">+${formatAUD(p.amount)}</span>
-            </button>
-          `
-          ).join('')}
-          <button type="button" class="btn btn--green btn--sm" id="gardenCustomResistBtn">+ Custom Skip</button>
-        </div>
+        <form class="entry-form entry-form--resist" id="gardenResistForm">
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input type="number" step="0.01" min="0.50" required placeholder="0.00" class="field field--money" id="gardenResAmount" aria-label="Amount resisted" />
+          </div>
+          <input type="text" maxlength="60" required placeholder="What did you resist? (e.g. Bubble tea)" class="field" id="gardenResTitle" aria-label="What you resisted" />
+          <select class="field" id="gardenResGoal" aria-label="Savings goal">
+            ${state.goals.map((g) => `<option value="${g.id}">${g.emoji || '🌼'} ${escapeHtml(g.name)}</option>`).join('')}
+          </select>
+          <button type="submit" class="btn btn--green">🌸 Bank It</button>
+        </form>
       </div>
 
       <div>
@@ -1258,19 +1416,15 @@
       });
     });
 
-    viewContainer.querySelectorAll('[data-resist-preset]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const preset = RESIST_PRESETS[Number(btn.dataset.resistPreset)];
-        if (!preset) return;
-        logResistance({
-          title: preset.title,
-          amount: preset.amount,
-          goalId: state.goals[0]?.id || null
-        });
-      });
+    document.getElementById('gardenResistForm')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const amount = parseFloat(document.getElementById('gardenResAmount').value);
+      const title = document.getElementById('gardenResTitle').value.trim();
+      const goalId = document.getElementById('gardenResGoal').value;
+      if (!amount || amount <= 0 || !title) return;
+      logResistance({ title, amount, goalId });
     });
 
-    document.getElementById('gardenCustomResistBtn')?.addEventListener('click', openResistModal);
     document.getElementById('addGoalBtn')?.addEventListener('click', openAddGoalModal);
 
     viewContainer.querySelectorAll('[data-boost-goal]').forEach((btn) => {
@@ -1374,15 +1528,6 @@
         <p style="margin:0;color:var(--ink-muted);font-weight:700;font-size:0.9rem;">
           Tempted by a little treat and said no? Bank what you would've spent and grow a flower in your Orna Garden!
         </p>
-        <div class="quick-chips">
-          ${RESIST_PRESETS.map(
-            (p, idx) => `
-            <button type="button" class="quick-chip quick-chip--pink" data-modal-resist="${idx}">
-              ${p.icon} ${escapeHtml(p.title)} (+$${p.amount.toFixed(2)})
-            </button>
-          `
-          ).join('')}
-        </div>
         <form class="form-stack" id="resistForm">
           <div class="form-row-2">
             <div class="form-group">
@@ -1407,14 +1552,6 @@
         </form>
       `
     );
-
-    modalBody.querySelectorAll('[data-modal-resist]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const p = RESIST_PRESETS[Number(btn.dataset.modalResist)];
-        document.getElementById('resAmount').value = p.amount.toFixed(2);
-        document.getElementById('resTitle').value = p.title;
-      });
-    });
 
     document.getElementById('cancelResistBtn')?.addEventListener('click', closeModal);
     document.getElementById('resistForm')?.addEventListener('submit', (ev) => {
@@ -1576,6 +1713,9 @@
   document.querySelectorAll('[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeView = btn.dataset.view;
+      editingExpenseId = null;
+      editingIncomeId = null;
+      editingBillId = null;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -1598,7 +1738,16 @@
     if (ev.target === modalBackdrop) closeModal();
   });
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && !modalBackdrop.hidden) closeModal();
+    if (ev.key === 'Escape') {
+      if (!modalBackdrop.hidden) {
+        closeModal();
+      } else if (editingExpenseId || editingIncomeId || editingBillId) {
+        editingExpenseId = null;
+        editingIncomeId = null;
+        editingBillId = null;
+        render();
+      }
+    }
   });
 
   // Initial Render

@@ -938,6 +938,36 @@ button {
   color: var(--daisy-green-dark);
 }
 
+.tx-item--editable {
+  cursor: pointer;
+}
+
+.tx-item--editable:hover {
+  border-color: var(--sage);
+  background: #FBFDFC;
+  transform: translateX(2px);
+}
+
+.tx-edit {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid #DCEBE1;
+  background: var(--sage-tint);
+  color: var(--sage-dark);
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.tx-edit:hover {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: var(--white);
+}
+
 .tx-del {
   width: 28px;
   height: 28px;
@@ -954,6 +984,55 @@ button {
 .tx-del:hover {
   background: var(--coral-soft);
   color: var(--coral);
+}
+
+/* Inline Transaction Editor */
+.tx-edit-card {
+  background: var(--sage-tint);
+  border: 2px solid var(--sage);
+  border-radius: 20px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 8px 20px rgba(88, 130, 108, 0.14);
+}
+
+.tx-edit-grid {
+  display: grid;
+  grid-template-columns: 112px minmax(140px, 1.4fr) minmax(135px, 1fr) 142px;
+  gap: 8px;
+  align-items: center;
+}
+
+.tx-edit-grid--simple {
+  grid-template-columns: 116px minmax(150px, 1.5fr) minmax(140px, 1fr);
+}
+
+.tx-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tx-edit-hint {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.tx-edit-btns {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.entry-form--resist {
+  grid-template-columns: 112px minmax(150px, 1.4fr) minmax(140px, 1fr) auto;
+  background: var(--bg-pink-soft);
+  border-color: #EFCBF7;
 }
 
 /* Summary Stat Tiles (Income & Chunks Views) */
@@ -1553,7 +1632,7 @@ button {
    ========================================================= */
 @media (max-width: 960px) {
   .app-canvas {
-    padding: 14px 14px 96px;
+    padding: 14px 14px 120px;
   }
 
   .mobile-header {
@@ -1642,12 +1721,16 @@ button {
   }
 
   .entry-form,
-  .entry-form--income {
+  .entry-form--income,
+  .entry-form--resist,
+  .tx-edit-grid,
+  .tx-edit-grid--simple {
     grid-template-columns: 1fr 1fr;
   }
 
   .entry-form .btn,
-  .entry-form--income .btn {
+  .entry-form--income .btn,
+  .entry-form--resist .btn {
     grid-column: 1 / -1;
   }
 
